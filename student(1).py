@@ -25,7 +25,7 @@ class Student:
         title = Label(
             self.root,
             text='[Student Information]',
-            bg="yellow",
+            bg="silver",
             font=('monospace', 14),
             fg='black'
         )
@@ -39,7 +39,7 @@ class Student:
         self.del_var=StringVar()
 
         Manage_Frame= Frame(self.root, bg='white')
-        Manage_Frame.place(x=1050, y=30, width=210, height=400)
+        Manage_Frame.place(x=1035, y=39, width=220, height=350)
         lbl_ID=Label(Manage_Frame, text='ID', bg='white')
         lbl_ID.pack()
         ID_Entry=Entry(Manage_Frame, bg='white', justify='center', bd='2', textvariable=self.id_var)
@@ -73,8 +73,8 @@ class Student:
 
         #---------Button frame-------------
         btn_Frame=Frame(self.root, bg='white')
-        btn_Frame.place(x=1050, y=400, width=210, height=253)
-        title=Label(btn_Frame, text='Controls', font=('Deco', 14), fg='red', bg='#1AAECB')
+        btn_Frame.place(x=1035, y=380, width=220, height=350)
+        title=Label(btn_Frame, text='Controls', font=('Deco', 14), bg='red', fg='black')
         title.pack()
 
         add_btn=Button(btn_Frame, text='Add Record', bg='Orange')
@@ -86,15 +86,15 @@ class Student:
         update_btn=Button(btn_Frame, text='Update Record', bg='white')
         update_btn.place(x=33, y=100, width=150, height=33)
 
-        Clear_btn=Button(btn_Frame, text='Clear Record', bg='black', fg='white')
+        Clear_btn=Button(btn_Frame, text='Clear Record', bg='black', fg='purple')
         Clear_btn.place(x=33, y=135, width=150, height=33)
 
         Exit_btn=Button(btn_Frame, text='Exit', bg='green', command=root.quit)
         Exit_btn.place(x=33, y=170, width=150, height=33)
 
         #------------
-        search_Frame=Frame(self.root, bg="#EAC19E")
-        search_Frame.place(x=1, y=30, width=1048, height=50)
+        search_Frame=Frame(self.root, bg="light pink")
+        search_Frame.place(x=1, y=40, width=1034, height=50)
 
         lbl_search=Label(search_Frame, text='Search', bg='white', width=8)
         lbl_search.place(x=1, y=12)
@@ -106,11 +106,12 @@ class Student:
         search_Entry=Entry(search_Frame, justify='center', bg="white")
         search_Entry.place(x=210, y=12, width=180, height=25)
 
-        search_btn = Button(search_Frame, text='Search', bg='red', fg='white')
+        # search_btn = Button(search_Frame, text='Search', bg='red', fg='black')
+        search_btn = Button(search_Frame,text='Search',bg='red',fg='black', activebackground='red',activeforeground='black')
         search_btn.place(x=405, y=12, width=80, height=25)
 
         #--------------display records
-        Details_Frame=Frame(self.root, bg="white")
+        Details_Frame=Frame(self.root, bg="light grey")
         Details_Frame.place(x=1, y=82, width=1048, height=600)
         Scroll_X=Scrollbar(Details_Frame, orient=HORIZONTAL)
         Scroll_Y=Scrollbar(Details_Frame, orient=VERTICAL)
@@ -142,6 +143,9 @@ class Student:
         self.Student_table.column('Email', width=200)
         self.Student_table.column('Phone', width=100)
 
+        self.fetch_all()
+
+
         def add_students(self):
             conn = pymysql.connect(
                 host=os.getenv("DB_HOST"),
@@ -159,6 +163,107 @@ class Student:
             ))
 
             conn.commit()
+
+    def fetch_all(self):
+            conn = pymysql.connect(
+                host=os.getenv("DB_HOST"),
+                user=os.getenv("DB_USER"),
+                password=os.getenv("DB_PASSWORD"),
+                database=os.getenv("DB_NAME")
+            )
+
+            cur = conn.cursor()
+
+            cur.execute("SELECT DATABASE()")
+            print("Connected database:", cur.fetchone())
+
+            cur.execute("SELECT * FROM students")
+            rows = cur.fetchall()
+
+            print("Retrieved records:", rows)
+            print("Number of records:", len(rows))
+
+            self.Student_table.delete(*self.Student_table.get_children())
+
+            for row in rows:
+                self.Student_table.insert('', END, values=row)
+
+            print("Treeview records:", len(self.Student_table.get_children()))
+
+            conn.close()
+    # delete student record
+    def delete(self):
+            conn = pymysql.connect(
+                host=os.getenv("DB_HOST"),
+                user=os.getenv("DB_USER"),
+                password=os.getenv("DB_PASSWORD"),
+                database=os.getenv("DB_NAME")
+            )  
+            cur=conn.cursor()
+            cur.execute("DELETE FROM students WHERE id=%s", self.del_var.get())
+            conn.commit()
+            self.fetch_all()
+            conn.close()
+    # clear entries
+    def clear(self):
+            self.id_var.set("")
+            self.stname_var.set("")
+            self.stid_var.set("")
+            self.gender_var.set("")
+            self.email_var.set("")
+            self.del_var.set("")
+
+    def get_cursor(self):
+            cursor_row=self.Student_table.focus()
+            contents=self.Student_table.item(cursor_row)
+            row=contents['values']
+            self.id_var.set(row[0])
+            self.stname_var.set(row[1])
+            self.stid_var.set(row[2])
+            self.gender_var.set(row[3])
+            self.email_var.set(row[4])
+
+    # update student record
+    def update(self):
+            conn = pymysql.connect(
+                host=os.getenv("DB_HOST"),
+                user=os.getenv("DB_USER"),
+                password=os.getenv("DB_PASSWORD"),
+                database=os.getenv("DB_NAME")
+            )  
+            cur=conn.cursor()
+            cur.execute("UPDATE students SET stname=%s, stid=%s, gender=%s, email=%s WHERE id=%s", (
+                self.stname_var.get(),
+                self.stid_var.get(),
+                self.gender_var.get(),
+                self.email_var.get(),
+                self.id_var.get()
+            ))
+            conn.commit()
+            self.fetch_all()
+            self.clear()
+            conn.close()
+
+    def search(self):
+            conn = pymysql.connect(
+                host=os.getenv("DB_HOST"),
+                user=os.getenv("DB_USER"),
+                password=os.getenv("DB_PASSWORD"),
+                database=os.getenv("DB_NAME")
+            )  
+            cur=conn.cursor()
+            search_by = self.combo_search.get()
+            search_value = self.search_Entry.get()
+            query = f"SELECT * FROM students WHERE {search_by} LIKE %s"
+            cur.execute(query, ('%' + search_value + '%',))
+            rows = cur.fetchall()
+            if len(rows) != 0:
+                self.Student_table.delete(*self.Student_table.get_children())
+                for row in rows:
+                    self.Student_table.insert('', END, values=row)
+            conn.close()
+            conn.commit()
+
 
 root = Tk()
 ob = Student(root)
